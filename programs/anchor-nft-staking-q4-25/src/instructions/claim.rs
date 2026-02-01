@@ -46,7 +46,7 @@ pub struct Claim<'info> {
 
 impl<'info> Claim<'info> {
     pub fn claim(&mut self) -> Result<()> {
-        let points = self.user_account.points;
+        let points = self.user_account.accumulating_points;
 
         if points == 0 {
             return Ok(());
@@ -71,7 +71,7 @@ impl<'info> Claim<'info> {
         )?;
 
         // Reset user points to 0
-        self.user_account.points = 0;
+        self.user_account.accumulating_points = 0;
 
         Ok(())
     }

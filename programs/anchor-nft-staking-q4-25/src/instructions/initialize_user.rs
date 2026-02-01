@@ -22,8 +22,10 @@ pub struct Initialize<'info> {
 impl<'info> Initialize<'info> {
     pub fn initialize_user_account(&mut self, bumps: &InitializeBumps) -> Result<()> {
         self.user_account.set_inner(UserAccount {
-            points: 0,
-            amount_staked: 0,
+            accumulating_points: 0,
+            amount_of_stakes: 0,
+            freeze_period: 0, // 0 means use global config
+            max_stake: 0, // 0 means use global config
             bump: bumps.user_account,
         });
 

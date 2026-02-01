@@ -62,8 +62,15 @@ pub struct Stake<'info> {
 
 impl<'info> Stake<'info> {
     pub fn stake(&mut self, bumps: &StakeBumps) -> Result<()> {
+        // Check max stake limit (use user's individual limit or fallback to global config)
+        let user_max_stake = if self.user_account.max_stake > 0 {
+            self.user_account.max_stake
+        } else {
+            self.config.max_stake
+        };
+        
         require!(
-            self.user_account.amount_staked < self.config.max_stake,
+            self.user_account.amount_of_stakes < user_max_stake,
             StakeError::MaxStakeReached
         );
 
@@ -77,7 +84,7 @@ impl<'info> Stake<'info> {
             bump: bumps.stake_account,
         });
 
-        self.user_account.amount_staked += 1;
+        self.user_account.amount_of_stakes += 1;
 
         Ok(())
     }

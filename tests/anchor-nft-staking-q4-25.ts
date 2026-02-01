@@ -121,8 +121,8 @@ describe("anchor-nft-staking-q4-25", () => {
       const userAccount = await program.account.userAccount.fetch(
         userAccountPda
       );
-      assert.equal(userAccount.points, 0);
-      assert.equal(userAccount.amountStaked, 0);
+      assert.equal(userAccount.accumulatingPoints, 0);
+      assert.equal(userAccount.amountOfStakes, 0);
       console.log("User account initialized successfully");
     });
   });
@@ -196,7 +196,7 @@ describe("anchor-nft-staking-q4-25", () => {
       const userAccountBefore = await program.account.userAccount.fetch(
         userAccountPda
       );
-      assert.equal(userAccountBefore.amountStaked, 0);
+      assert.equal(userAccountBefore.amountOfStakes, 0);
 
       const tx = await program.methods
         .stake()
@@ -225,7 +225,7 @@ describe("anchor-nft-staking-q4-25", () => {
       const userAccountAfter = await program.account.userAccount.fetch(
         userAccountPda
       );
-      assert.equal(userAccountAfter.amountStaked, 1);
+      assert.equal(userAccountAfter.amountOfStakes, 1);
       console.log("NFT staked successfully");
     });
   });
@@ -241,7 +241,7 @@ describe("anchor-nft-staking-q4-25", () => {
       const userAccountBefore = await program.account.userAccount.fetch(
         userAccountPda
       );
-      const pointsBefore = userAccountBefore.points;
+      const pointsBefore = userAccountBefore.accumulatingPoints;
 
       const tx = await program.methods
         .unstake()
@@ -272,12 +272,12 @@ describe("anchor-nft-staking-q4-25", () => {
       const userAccountAfter = await program.account.userAccount.fetch(
         userAccountPda
       );
-      assert.equal(userAccountAfter.amountStaked, 0);
+      assert.equal(userAccountAfter.amountOfStakes, 0);
       // Points should be awarded (time_elapsed * points_per_stake)
-      assert.ok(userAccountAfter.points >= pointsBefore);
+      assert.ok(userAccountAfter.accumulatingPoints >= pointsBefore);
       console.log(
         `NFT unstaked successfully, points earned: ${
-          userAccountAfter.points - pointsBefore
+          userAccountAfter.accumulatingPoints - pointsBefore
         }`
       );
     });
@@ -288,7 +288,7 @@ describe("anchor-nft-staking-q4-25", () => {
       const userAccountBefore = await program.account.userAccount.fetch(
         userAccountPda
       );
-      const pointsBefore = userAccountBefore.points;
+      const pointsBefore = userAccountBefore.accumulatingPoints;
 
       if (pointsBefore === 0) {
         console.log("No points to claim, skipping claim test");
@@ -315,7 +315,7 @@ describe("anchor-nft-staking-q4-25", () => {
       const userAccountAfter = await program.account.userAccount.fetch(
         userAccountPda
       );
-      assert.equal(userAccountAfter.points, 0, "Points should be reset to 0");
+      assert.equal(userAccountAfter.accumulatingPoints, 0, "Points should be reset to 0");
 
       // Check token balance
       const rewardsAta = await connection.getAccountInfo(rewardsAtaPda);

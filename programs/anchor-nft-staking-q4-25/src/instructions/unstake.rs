@@ -66,14 +66,22 @@ impl<'info> Unstake<'info> {
         let clock = Clock::get()?;
         let current_time = clock.unix_timestamp;
         let staked_at = self.stake_account.staked_at;
-        let freeze_period_seconds = (self.config.freeze_period as i64) * 24 * 60 * 60;
+        // Use user's individual freeze period or fallback to global config
+        let freeze_period_days = if self.user_account.freeze_period > 0 {
+            self.user_account.freeze_period
+        } else {
+            self.config.freeze_period
+        };
+        let freeze_period_seconds = (freeze_period_days as i64) * 24 * 60 * 60;
 
+        // Check if freeze period has passed (time_elapsed > freeze_period, not >=)
+        // Special case: if freeze_period is 0, allow immediate unstaking
+        let time_elapsed = current_time - staked_at;
         require!(
-            current_time >= staked_at + freeze_period_seconds,
+            time_elapsed > freeze_period_seconds || freeze_period_seconds == 0,
             StakeError::FreezePeriodNotPassed
         );
 
-        let time_elapsed = current_time - staked_at;
         let days_staked = (time_elapsed / (24 * 60 * 60)) as u32;
         let points_earned = days_staked.saturating_mul(self.config.points_per_stake as u32);
         let points_to_add = if points_earned == 0 {
@@ -88,8 +96,8 @@ impl<'info> Unstake<'info> {
 
         self.thaw_and_remove_plugin(config_key, asset_key, bump)?;
 
-        self.user_account.amount_staked = self.user_account.amount_staked.saturating_sub(1);
-        self.user_account.points = self.user_account.points.saturating_add(points_to_add);
+        self.user_account.amount_of_stakes = self.user_account.amount_of_stakes.saturating_sub(1);
+        self.user_account.accumulating_points = self.user_account.accumulating_points.saturating_add(points_to_add);
 
         Ok(())
     }
